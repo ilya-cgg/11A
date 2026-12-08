@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>РАСПИСАНИЕ 11 А</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+          colors: {
+            amoled: '#000000',
+            card: '#121212',
+            cardBorder: '#242424',
+            accent: '#E52D27',
+            accentDark: '#B91C1C',
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      background-color: #000000;
+      color: #FFFFFF;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+    @keyframes pulse-dot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.4; transform: scale(0.85); }
+    }
+    .animate-dot {
+      animation: pulse-dot 1.8s infinite ease-in-out;
+    }
+    @keyframes fadeSlide {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .lesson-fade {
+      animation: fadeSlide 0.22s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="bg-amoled text-white min-h-screen flex flex-col items-center selection:bg-accent selection:text-white">
+
+  <!-- Основной контейнер -->
+  <div class="w-full max-w-2xl px-4 py-6 sm:py-10 flex flex-col gap-5">
+
+    <!-- Верхняя шапка с заголовком и живыми часами -->
+    <header class="flex flex-col sm:flex-row sm:items-end justify-between gap-3 border-b border-[#1E1E1E] pb-4">
+      <div>
+        <div class="flex items-center gap-2.5">
+          <span class="inline-block w-2.5 h-2.5 rounded-full bg-accent"></span>
+          <span class="text-xs font-semibold uppercase tracking-widest text-neutral-400">Учебный график</span>
+        </div>
+        <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-white mt-1">
+          РАСПИСАНИЕ 11 А
+        </h1>
+      </div>
+
+      <!-- Живое время и дата -->
+      <div class="flex sm:flex-col items-baseline sm:items-end justify-between sm:justify-end gap-2">
+        <div id="live-clock" class="text-2xl sm:text-3xl font-bold tabular-nums tracking-tight text-white">
+          00:00:00
+        </div>
+        <div id="live-date" class="text-xs sm:text-sm text-neutral-400 capitalize">
+          Загрузка даты...
+        </div>
+      </div>
+    </header>
+
+    <!-- Панель выбора дня недели -->
+    <nav aria-label="Выбор дня недели" class="flex flex-col gap-2.5">
+      <div class="grid grid-cols-5 gap-1.5 sm:gap-2 bg-card p-1.5 rounded-2xl border border-cardBorder">
+        <button type="button" data-day="1" class="day-tab py-2.5 sm:py-3 rounded-xl text-sm sm:text-base font-bold transition-all duration-200 flex flex-col items-center justify-center relative">
+          <span>ПН</span>
+          <span class="today-indicator hidden w-1.5 h-1.5 rounded-full bg-accent mt-1"></span>
+        </button>
+        <button type="button" data-day="2" class="day-tab py-2.5 sm:py-3 rounded-xl text-sm sm:text-base font-bold transition-all duration-200 flex flex-col items-center justify-center relative">
+          <span>ВТ</span>
+          <span class="today-indicator hidden w-1.5 h-1.5 rounded-full bg-accent mt-1"></span>
+        </button>
+        <button type="button" data-day="3" class="day-tab py-2.5 sm:py-3 rounded-xl text-sm sm:text-base font-bold transition-all duration-200 flex flex-col items-center justify-center relative">
+          <span>СР</span>
+          <span class="today-indicator hidden w-1.5 h-1.5 rounded-full bg-accent mt-1"></span>
+        </button>
+        <button type="button" data-day="4" class="day-tab py-2.5 sm:py-3 rounded-xl text-sm sm:text-base font-bold transition-all duration-200 flex flex-col items-center justify-center relative">
+          <span>ЧТ</span>
+          <span class="today-indicator hidden w-1.5 h-1.5 rounded-full bg-accent mt-1"></span>
+        </button>
+        <button type="button" data-day="5" class="day-tab py-2.5 sm:py-3 rounded-xl text-sm sm:text-base font-bold transition-all duration-200 flex flex-col items-center justify-center relative">
+          <span>ПТ</span>
+          <span class="today-indicator hidden w-1.5 h-1.5 rounded-full bg-accent mt-1"></span>
+        </button>
+      </div>
+
+      <!-- Контекстная строка: статус дня и кнопка возврата к «Сегодня» -->
+      <div class="flex items-center justify-between min-h-[32px] px-1">
+        <div id="status-banner" class="text-xs sm:text-sm font-medium text-neutral-300 flex items-center gap-2">
+          <!-- Заполняется динамически -->
+        </div>
+
+        <button
+          id="btn-today"
+          type="button"
+          class="hidden text-xs font-semibold px-3 py-1.5 rounded-xl bg-[#1A1A1A] hover:bg-[#262626] text-white border border-cardBorder transition-colors cursor-pointer shrink-0"
+        >
+          Сегодня
+        </button>
+      </div>
+    </nav>
+
+    <!-- Карточка расписания выбранного дня -->
+    <main class="bg-card border border-cardBorder rounded-3xl overflow-hidden shadow-2xl">
+      <!-- Красная акцентная шапка карточки (в стиле изображения) -->
+      <div class="bg-accent px-5 py-3.5 sm:px-6 sm:py-4 flex items-center justify-between">
+        <h2 id="selected-day-title" class="text-lg sm:text-xl font-extrabold tracking-wide uppercase text-white">
+          ПОНЕДЕЛЬНИК
+        </h2>
+        <span id="selected-day-badge" class="text-xs font-bold uppercase tracking-wider px-2.5 py-1 rounded-lg bg-black/25 text-white">
+          Сегодня
+        </span>
+      </div>
+
+      <!-- Список из 7 фиксированных уроков -->
+      <div id="lessons-container" class="divide-y divide-[#1E1E1E] p-2 sm:p-3 flex flex-col gap-1.5">
+        <!-- Строки генерируются через JS -->
+      </div>
+    </main>
+
+    <!-- Нижняя подсказка -->
+    <footer class="text-center text-xs text-neutral-500 pt-1 pb-4">
+      Расписание звонков фиксировано с 1 по 7 урок • Обновляется автоматически
+    </footer>
+
+  </div>
+
+  <script>
+    // Фиксированное расписание звонков с 1 по 7 урок (никогда не меняется)
+    const BELL_SCHEDULE = [
+      { num: 1, start: '08:00', end: '08:40', startMin: 8 * 60 + 0,  endMin: 8 * 60 + 40 },
+      { num: 2, start: '08:50', end: '09:30', startMin: 8 * 60 + 50, endMin: 9 * 60 + 30 },
+      { num: 3, start: '09:40', end: '10:20', startMin: 9 * 60 + 40, endMin: 10 * 60 + 20 },
+      { num: 4, start: '10:35', end: '11:15', startMin: 10 * 60 + 35, endMin: 11 * 60 + 15 },
+      { num: 5, start: '11:35', end: '12:15', startMin: 11 * 60 + 35, endMin: 12 * 60 + 15 },
+      { num: 6, start: '12:30', end: '13:10', startMin: 12 * 60 + 30, endMin: 13 * 60 + 10 },
+      { num: 7, start: '13:25', end: '14:05', startMin: 13 * 60 + 25, endMin: 14 * 60 + 5 }
+    ];
+
+    // Точные данные расписания 11 А (1 = Понедельник ... 5 = Пятница)
+    const SCHEDULE_DATA = {
+      1: {
+        name: 'ПОНЕДЕЛЬНИК',
+        lessons: [
+          { subject: 'РОВ', room: '423' },
+          { subject: 'География', room: '315' },
+          { subject: 'Инос. язык', room: '403' },
+          { subject: 'Алгебра', room: '422' },
+          { subject: 'История', room: '408' },
+          { subject: 'История', room: '408' },
+          { subject: null, room: null }
+        ]
+      },
+      2: {
+        name: 'ВТОРНИК',
+        lessons: [
+          { subject: 'Физика', room: '314' },
+          { subject: 'Физика', room: '314' },
+          { subject: 'Биология', room: '317' },
+          { subject: 'ОБЗР', room: '421' },
+          { subject: 'Биология', room: '317' },
+          { subject: 'Русский язык', room: '217' },
+          { subject: 'Общество', room: '408' }
+        ]
+      },
+      3: {
+        name: 'СРЕДА',
+        lessons: [
+          { subject: 'Алгебра', room: '422' },
+          { subject: 'ВиС', room: '422' },
+          { subject: 'Общество', room: '408' },
+          { subject: 'Общество', room: '408' },
+          { subject: 'Химия', room: '317' },
+          { subject: 'Физкультура', room: 'С/Б' },
+          { subject: 'Литература', room: '217' }
+        ]
+      },
+      4: {
+        name: 'ЧЕТВЕРГ',
+        lessons: [
+          { subject: 'Биология', room: '317' },
+          { subject: 'РМГ', room: '423' },
+          { subject: 'Геометрия', room: '422' },
+          { subject: 'Информатика', room: '311' },
+          { subject: 'Общество', room: '408' },
+          { subject: 'Литература', room: '217' },
+          { subject: null, room: null }
+        ]
+      },
+      5: {
+        name: 'ПЯТНИЦА',
+        lessons: [
+          { subject: 'Русский язык', room: '217' },
+          { subject: 'Алгебра', room: '422' },
+          { subject: 'Физкультура', room: 'С/Б' },
+          { subject: 'Физкультура', room: 'С/Б' },
+          { subject: 'Литература', room: '217' },
+          { subject: 'Инос. язык', room: '403' },
+          { subject: 'Инос. язык', room: '403' }
+        ]
+      }
+    };
+
+    // Склонение слова "минута"
+    function formatMinutes(mins) {
+      const m = Math.max(1, Math.ceil(mins));
+      const mod10 = m % 10;
+      const mod100 = m % 100;
+      if (mod10 === 1 && mod100 !== 11) return `${m} минута`;
+      if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return `${m} минуты`;
+      return `${m} минут`;
+    }
+
+    function formatMinutesShort(mins) {
+      const m = Math.max(1, Math.ceil(mins));
+      return `${m} мин`;
+    }
+
+    // Определение реального дня недели (1..5 для ПН..ПТ, 6..7 для СБ..ВС)
+    function getActualDayInfo(now) {
+      const jsDay = now.getDay(); // 0 = Вс, 1 = Пн ... 6 = Сб
+      const isoDay = jsDay === 0 ? 7 : jsDay;
+      const isWeekend = isoDay === 6 || isoDay === 7;
+      const targetSchoolDay = isWeekend ? 1 : isoDay;
+      return { isoDay, isWeekend, targetSchoolDay };
+    }
+
+    // Состояние приложения
+    let selectedDay = getActualDayInfo(new Date()).targetSchoolDay;
+    let lastRenderedSignature = '';
+
+    // DOM-элементы
+    const liveClockEl = document.getElementById('live-clock');
+    const liveDateEl = document.getElementById('live-date');
+    const dayTabs = document.querySelectorAll('.day-tab');
+    const btnToday = document.getElementById('btn-today');
+    const statusBannerEl = document.getElementById('status-banner');
+    const selectedDayTitleEl = document.getElementById('selected-day-title');
+    const selectedDayBadgeEl = document.getElementById('selected-day-badge');
+    const lessonsContainerEl = document.getElementById('lessons-container');
+
+    // Расчёт текущего состояния уроков для сегодняшнего учебного дня
+    function getTodayLiveState(now, dayLessons) {
+      const currentMinutesFloat = now.getHours() * 60 + now.getMinutes() + now.getSeconds() / 60;
+
+      // Определяем индекс последнего реального урока в этот день (например, 6-й в ПН/ЧТ, 7-й в ВТ/СР/ПТ)
+      let lastRealLessonIdx = -1;
+      for (let i = dayLessons.length - 1; i >= 0; i--) {
+        if (dayLessons[i].subject !== null) {
+          lastRealLessonIdx = i;
+          break;
+        }
+      }
+
+      const firstBell = BELL_SCHEDULE[0];
+      const lastRealBell = lastRealLessonIdx >= 0 ? BELL_SCHEDULE[lastRealLessonIdx] : BELL_SCHEDULE[BELL_SCHEDULE.length - 1];
+
+      // 1. Уроки ещё не начались
+      if (currentMinutesFloat < firstBell.startMin) {
+        const minsUntilStart = firstBell.startMin - currentMinutesFloat;
+        return {
+          phase: 'BEFORE_SCHOOL',
+          activeIdx: -1,
+          nextIdx: 0,
+          remainingMin: minsUntilStart,
+          bannerHtml: `<span class="w-2 h-2 rounded-full bg-neutral-400"></span><span>Уроки ещё не начались • До 1-го урока ${formatMinutesShort(minsUntilStart)}</span>`
+        };
+      }
+
+      // 2. Уроки на сегодня закончились
+      if (currentMinutesFloat >= lastRealBell.endMin) {
+        return {
+          phase: 'AFTER_SCHOOL',
+          activeIdx: -1,
+          nextIdx: -1,
+          remainingMin: 0,
+          bannerHtml: `<span class="w-2 h-2 rounded-full bg-neutral-500"></span><span>Уроки на сегодня закончились</span>`
+        };
+      }
+
+      // 3. Внутри учебного дня: проверяем, идёт ли сейчас урок или перемена
+      for (let i = 0; i <= lastRealLessonIdx; i++) {
+        const bell = BELL_SCHEDULE[i];
+        const lesson = dayLessons[i];
+
+        // Идёт урок (если в этот слот есть предмет)
+        if (currentMinutesFloat >= bell.startMin && currentMinutesFloat < bell.endMin) {
+          if (lesson.subject !== null) {
+            const leftMin = bell.endMin - currentMinutesFloat;
+            return {
+              phase: 'IN_LESSON',
+              activeIdx: i,
+              nextIdx: -1,
+              remainingMin: leftMin,
+              bannerHtml: `<span class="w-2 h-2 rounded-full bg-accent animate-dot"></span><span class="text-white font-semibold">Идёт ${bell.num}-й урок • До звонка ${formatMinutesShort(leftMin)}</span>`
+            };
+          }
+        }
+
+        // Перемена перед следующим уроком
+        if (i < lastRealLessonIdx) {
+          const nextBell = BELL_SCHEDULE[i + 1];
+          if (currentMinutesFloat >= bell.endMin && currentMinutesFloat < nextBell.startMin) {
+            const breakLeftMin = nextBell.startMin - currentMinutesFloat;
+            return {
+              phase: 'BREAK',
+              activeIdx: -1,
+              nextIdx: i + 1,
+              remainingMin: breakLeftMin,
+              bannerHtml: `<span class="w-2 h-2 rounded-full bg-amber-400 animate-dot"></span><span class="text-amber-300 font-semibold">Перемена • До следующего урока ${formatMinutesShort(breakLeftMin)}</span>`
+            };
+          }
+        }
+      }
+
+      return {
+        phase: 'AFTER_SCHOOL',
+        activeIdx: -1,
+        nextIdx: -1,
+        remainingMin: 0,
+        bannerHtml: `<span class="w-2 h-2 rounded-full bg-neutral-500"></span><span>Уроки на сегодня закончились</span>`
+      };
+    }
+
+    // Отрисовка интерфейса
+    function render(forceAnimate = false) {
+      const now = new Date();
+      const { isoDay, isWeekend, targetSchoolDay } = getActualDayInfo(now);
+
+      // Обновляем живые часы и дату
+      liveClockEl.textContent = now.toLocaleTimeString('ru-RU', {
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit'
+      });
+
+      const dateStr = now.toLocaleDateString('ru-RU', {
+        weekday: 'long',
+        day: 'numeric',
+        month: 'long'
+      });
+      liveDateEl.textContent = dateStr;
+
+      // Проверяем, является ли выбранный день реальным сегодняшним днём
+      const isViewingActualToday = !isWeekend && selectedDay === isoDay;
+
+      // Обновляем вкладки дней недели
+      dayTabs.forEach(tab => {
+        const dayNum = Number(tab.dataset.day);
+        const isSelected = dayNum === selectedDay;
+        const isActualTodayTab = !isWeekend && dayNum === isoDay;
+        const indicator = tab.querySelector('.today-indicator');
+
+        if (isSelected) {
+          tab.className = 'day-tab py-2.5 sm:py-3 rounded-xl text-sm sm:text-base font-extrabold transition-all duration-200 flex flex-col items-center justify-center relative bg-accent text-white shadow-lg shadow-accent/20 cursor-pointer';
+          if (indicator) {
+            indicator.classList.toggle('hidden', !isActualTodayTab);
+            indicator.classList.remove('bg-accent');
+            indicator.classList.add('bg-white');
+          }
+        } else {
+          tab.className = 'day-tab py-2.5 sm:py-3 rounded-xl text-sm sm:text-base font-bold transition-all duration-200 flex flex-col items-center justify-center relative text-neutral-400 hover:text-white hover:bg-[#1C1C1C] cursor-pointer';
+          if (indicator) {
+            indicator.classList.toggle('hidden', !isActualTodayTab);
+            indicator.classList.remove('bg-white');
+            indicator.classList.add('bg-accent');
+          }
+        }
+      });
+
+      // Показываем кнопку «Сегодня», если пользователь переключился на другой день
+      if (selectedDay !== targetSchoolDay) {
+        btnToday.classList.remove('hidden');
+      } else {
+        btnToday.classList.add('hidden');
+      }
+
+      // Заголовок карточки и бейдж
+      const dayData = SCHEDULE_DATA[selectedDay];
+      selectedDayTitleEl.textContent = dayData.name;
+
+      if (isViewingActualToday) {
+        selectedDayBadgeEl.textContent = 'Сегодня';
+        selectedDayBadgeEl.classList.remove('hidden');
+      } else if (isWeekend && selectedDay === 1) {
+        selectedDayBadgeEl.textContent = 'На понедельник';
+        selectedDayBadgeEl.classList.remove('hidden');
+      } else {
+        selectedDayBadgeEl.classList.add('hidden');
+      }
+
+      // Получаем статус времени
+      let liveState = null;
+      if (isViewingActualToday) {
+        liveState = getTodayLiveState(now, dayData.lessons);
+        statusBannerEl.innerHTML = liveState.bannerHtml;
+      } else if (isWeekend) {
+        statusBannerEl.innerHTML = `<span class="w-2 h-2 rounded-full bg-accent"></span><span>Выходной день • Показано расписание на Понедельник</span>`;
+      } else {
+        const dayNamesGenitive = { 1: 'понедельник', 2: 'вторник', 3: 'среду', 4: 'четверг', 5: 'пятницу' };
+        statusBannerEl.innerHTML = `<span class="w-2 h-2 rounded-full bg-neutral-500"></span><span>Просмотр расписания на ${dayNamesGenitive[selectedDay]}</span>`;
+      }
+
+      // Формируем сигнатуру состояния, чтобы не перерисовывать DOM каждую секунду без необходимости
+      const currentMinuteRounded = liveState ? Math.ceil(liveState.remainingMin) : 0;
+      const signature = `${selectedDay}|${isViewingActualToday}|${liveState?.phase}|${liveState?.activeIdx}|${liveState?.nextIdx}|${currentMinuteRounded}`;
+
+      if (signature === lastRenderedSignature && !forceAnimate) {
+        return;
+      }
+      lastRenderedSignature = signature;
+
+      // Рендерим все 7 уроков
+      const currentMinutesFloat = now.getHours() * 60 + now.getMinutes() + now.getSeconds() / 60;
+
+      const rowsHtml = BELL_SCHEDULE.map((bell, idx) => {
+        const lesson = dayData.lessons[idx];
+        const isEmpty = lesson.subject === null;
+
+        let rowClasses = 'flex items-center justify-between gap-2.5 sm:gap-4 px-3.5 py-3 sm:px-4 sm:py-3.5 rounded-2xl transition-all duration-200 border ';
+        let statusPill = '';
+        let isDimmed = false;
+
+        if (isViewingActualToday && liveState) {
+          if (liveState.activeIdx === idx) {
+            // Текущий активный урок
+            rowClasses += 'bg-[#1D1111] border-accent shadow-[0_0_20px_rgba(229,45,39,0.18)]';
+            statusPill = `
+              <div class="flex items-center gap-1.5 mt-1">
+                <span class="inline-flex items-center gap-1 text-[11px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-md bg-accent text-white">
+                  <span class="w-1.5 h-1.5 rounded-full bg-white animate-dot"></span>
+                  СЕЙЧАС
+                </span>
+                <span class="text-xs font-medium text-red-300 tabular-nums">
+                  осталось ${formatMinutesShort(liveState.remainingMin)}
+                </span>
+              </div>
+            `;
+          } else if (liveState.nextIdx === idx && (liveState.phase === 'BREAK' || liveState.phase === 'BEFORE_SCHOOL')) {
+            // Следующий урок (во время перемены или до начала уроков)
+            rowClasses += 'bg-[#181611] border-amber-500/60';
+            const label = liveState.phase === 'BREAK' ? 'СЛЕДУЮЩИЙ' : '1-Й УРОК';
+            statusPill = `
+              <div class="flex items-center gap-1.5 mt-1">
+                <span class="inline-flex items-center text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-amber-500/20 text-amber-300 border border-amber-500/30">
+                  ${label}
+                </span>
+                <span class="text-xs font-medium text-amber-200/80 tabular-nums">
+                  через ${formatMinutesShort(liveState.remainingMin)}
+                </span>
+              </div>
+            `;
+          } else if (currentMinutesFloat >= bell.endMin) {
+            // Прошедший урок
+            isDimmed = true;
+            rowClasses += 'bg-transparent border-transparent opacity-45';
+          } else {
+            // Предстоящий урок
+            rowClasses += 'bg-[#161616]/60 border-transparent';
+          }
+        } else {
+          // Обычный режим просмотра (не сегодняшний день)
+          rowClasses += isEmpty
+            ? 'bg-transparent border-transparent opacity-50'
+            : 'bg-[#161616]/60 border-transparent hover:bg-[#1B1B1B]';
+        }
+
+        if (forceAnimate) {
+          rowClasses += ' lesson-fade';
+        }
+
+        // Номер и фиксированное время
+        const timeBlock = `
+          <div class="flex items-center gap-2.5 sm:gap-3.5 shrink-0">
+            <span class="w-6 text-left font-bold text-sm sm:text-base tabular-nums ${liveState?.activeIdx === idx ? 'text-accent' : 'text-neutral-400'}">
+              ${bell.num}.
+            </span>
+            <span class="text-xs sm:text-sm font-medium tabular-nums tracking-tight ${liveState?.activeIdx === idx ? 'text-white font-semibold' : 'text-neutral-300'}">
+              ${bell.start}–${bell.end}
+            </span>
+          </div>
+        `;
+
+        // Название предмета
+        const subjectBlock = isEmpty
+          ? `<div class="flex-1 min-w-0 px-1">
+               <span class="text-sm sm:text-base font-medium text-neutral-500 italic">Нет урока</span>
+             </div>`
+          : `<div class="flex-1 min-w-0 px-1">
+               <div class="text-sm sm:text-base font-bold text-white truncate">
+                 ${lesson.subject}
+               </div>
+               ${statusPill}
+             </div>`;
+
+        // Бейдж кабинета справа
+        const roomBlock = isEmpty
+          ? `<div class="shrink-0">
+               <span class="inline-flex items-center justify-center min-w-[46px] sm:min-w-[52px] px-2.5 py-1 rounded-xl text-xs sm:text-sm font-semibold tabular-nums text-neutral-600 bg-[#181818]">
+                 —
+               </span>
+             </div>`
+          : `<div class="shrink-0">
+               <span class="inline-flex items-center justify-center min-w-[46px] sm:min-w-[52px] px-2.5 py-1 rounded-xl text-xs sm:text-sm font-bold tabular-nums ${
+                 liveState?.activeIdx === idx
+                   ? 'bg-accent text-white'
+                   : 'bg-[#202020] text-neutral-200 border border-[#2C2C2C]'
+               }">
+                 ${lesson.room}
+               </span>
+             </div>`;
+
+        return `
+          <div class="${rowClasses}" style="${forceAnimate ? `animation-delay: ${idx * 25}ms` : ''}">
+            ${timeBlock}
+            ${subjectBlock}
+            ${roomBlock}
+          </div>
+        `;
+      }).join('');
+
+      lessonsContainerEl.innerHTML = rowsHtml;
+    }
+
+    // Обработчики переключения вкладок
+    dayTabs.forEach(tab => {
+      tab.addEventListener('click', () => {
+        const day = Number(tab.dataset.day);
+        if (selectedDay !== day) {
+          selectedDay = day;
+          render(true);
+        }
+      });
+    });
+
+    // Возврат к актуальному дню («Сегодня»)
+    btnToday.addEventListener('click', () => {
+      const { targetSchoolDay } = getActualDayInfo(new Date());
+      selectedDay = targetSchoolDay;
+      render(true);
+    });
+
+    // Первичная отрисовка и обновление каждую секунду
+    render(true);
+    setInterval(() => render(false), 1000);
+  </script>
+</body>
+</html>
